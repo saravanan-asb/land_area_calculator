@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Land Plot Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f7f5;
+    --bg3: #f0efe9;
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #9a9892;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --blue: #185fa5;
+    --blue-bg: #e6f1fb;
+    --blue-text: #0c447c;
+    --blue-border: #85b7eb;
+    --green: #0f6e56;
+    --green-bg: #e1f5ee;
+    --green-text: #085041;
+    --green-border: #5dcaa5;
+    --warn: #854f0b;
+    --warn-bg: #faeeda;
+    --warn-text: #633806;
+    --warn-border: #ef9f27;
+    --danger: #a32d2d;
+    --danger-bg: #fcebeb;
+    --danger-text: #791f1f;
+    --danger-border: #f09595;
+    --success: #3b6d11;
+    --success-bg: #eaf3de;
+    --success-text: #27500a;
+    --success-border: #97c459;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg2: #2a2a27;
+      --bg3: #333330;
+      --text: #e8e6de;
+      --text2: #a8a69e;
+      --text3: #6e6c66;
+      --border: rgba(255,255,255,0.12);
+      --border2: rgba(255,255,255,0.22);
+      --blue: #378add;
+      --blue-bg: #0c2a47;
+      --blue-text: #85b7eb;
+      --blue-border: #185fa5;
+      --green: #1d9e75;
+      --green-bg: #04342c;
+      --green-text: #9fe1cb;
+      --green-border: #0f6e56;
+      --warn: #ef9f27;
+      --warn-bg: #412402;
+      --warn-text: #fac775;
+      --warn-border: #854f0b;
+      --danger: #e24b4a;
+      --danger-bg: #501313;
+      --danger-text: #f09595;
+      --danger-border: #a32d2d;
+      --success: #639922;
+      --success-bg: #173404;
+      --success-text: #c0dd97;
+      --success-border: #3b6d11;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .page { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Setup card */
+  .setup-wrap { display: flex; justify-content: center; padding-top: 3rem; }
+  .setup-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2rem 1.75rem;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .setup-card h1 { font-size: 20px; font-weight: 600; margin-bottom: .35rem; text-align: center; }
+  .setup-card .sub { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 1.75rem; }
+  .field-group { margin-bottom: 1.25rem; }
+  .field-group label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; font-weight: 500; }
+  .field-group input, .field-group select {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field-group input:focus, .field-group select:focus { border-color: var(--blue); }
+  .field-hint { font-size: 11px; color: var(--text3); margin-top: 5px; }
+  .err-msg { font-size: 12px; color: var(--danger); min-height: 18px; margin-bottom: .5rem; }
+  .btn-primary {
+    width: 100%; padding: 11px;
+    background: var(--blue-bg);
+    color: var(--blue-text);
+    border: 1px solid var(--blue-border);
+    border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-primary:hover { opacity: .85; }
+  .btn-primary:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* Calc screen */
+  .back-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 13px; color: var(--text2);
+    display: flex; align-items: center; gap: 5px;
+    padding: 0; margin-bottom: 1rem;
+    font-family: inherit;
+  }
+  .back-btn:hover { color: var(--text); }
+  .back-btn svg { width: 14px; height: 14px; }
+  .unit-info {
+    font-size: 12px; color: var(--text2);
+    background: var(--bg2); border-radius: var(--radius);
+    padding: 7px 12px; margin-bottom: 1rem; text-align: center;
+  }
+  .tabs-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 1.25rem; align-items: center; }
+  .tab {
+    padding: 6px 14px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text2);
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    transition: all .15s;
+  }
+  .tab:hover { background: var(--bg2); color: var(--text); }
+  .tab.active { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-border); }
+  .tab.done { border-color: var(--success-border); color: var(--success-text); }
+  .tab.done.active { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+  .tab-summary { margin-left: auto; }
+
+  /* Cards */
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 600;
+    color: var(--text2); text-transform: uppercase;
+    letter-spacing: .06em; margin-bottom: .75rem;
+  }
+
+  /* Input grid */
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  @media (max-width: 600px) { .input-grid { grid-template-columns: 1fr 1fr; } }
+  .field label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; font-weight: 500; }
+  .field input {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg); color: var(--text);
+    font-size: 14px; font-family: inherit; outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus { border-color: var(--blue); }
+  .unit-badge {
+    display: inline-block; font-size: 10px;
+    color: var(--text3); background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px;
+    margin-left: 3px; vertical-align: middle;
+    font-weight: 400;
+  }
+  .btn-row { display: flex; gap: 8px; margin-bottom: .5rem; }
+  .btn-calc {
+    padding: 9px 22px;
+    border: 1px solid var(--blue-border);
+    border-radius: var(--radius);
+    background: var(--blue-bg); color: var(--blue-text);
+    font-size: 14px; font-weight: 500; font-family: inherit;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .btn-calc:hover { opacity: .85; }
+  .btn-sec {
+    padding: 9px 22px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    background: transparent; color: var(--text2);
+    font-size: 14px; font-family: inherit;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-sec:hover { background: var(--bg2); }
+
+  /* Alerts */
+  .alert-box { font-size: 12px; padding: 9px 12px; border-radius: var(--radius); margin-bottom: .75rem; line-height: 1.6; border: 1px solid; }
+  .alert-danger { color: var(--danger-text); background: var(--danger-bg); border-color: var(--danger-border); }
+  .alert-warn { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-border); }
+  .alert-info { color: var(--blue-text); background: var(--blue-bg); border-color: var(--blue-border); }
+
+  /* SVG */
+  .svg-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden; margin-bottom: .75rem;
+    background: var(--bg2);
+  }
+
+  /* Results */
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: .75rem; }
+  .metric { background: var(--bg2); border-radius: var(--radius); padding: .75rem 1rem; }
+  .metric .mlabel { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+  .metric .mval { font-size: 20px; font-weight: 600; color: var(--text); }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 7px 9px; color: var(--text2); font-weight: 500; border-bottom: 1px solid var(--border); font-size: 12px; background: var(--bg2); }
+  td { padding: 7px 9px; color: var(--text); border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .diff-ok { color: var(--success-text); font-weight: 500; }
+  .diff-warn { color: var(--warn-text); font-weight: 500; }
+  .total-row td { font-weight: 600; background: var(--bg2); }
+
+  .info-note { font-size: 12px; color: var(--text2); margin-top: .5rem; line-height: 1.6; }
+  .conv-note { font-size: 11px; color: var(--text3); margin-top: 6px; font-style: italic; }
+  .how-steps { display: flex; flex-direction: column; gap: 10px; margin-top: .5rem; }
+  .how-step { display: flex; gap: 12px; align-items: flex-start; background: var(--bg2); border-radius: var(--radius); padding: .75rem 1rem; }
+  .how-step-num { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--blue-bg); color: var(--blue-text); border: 1px solid var(--blue-border); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .how-step-body { flex: 1; }
+  .how-step-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .how-step-desc { font-size: 12px; color: var(--text2); line-height: 1.65; }
+  .how-step-desc strong { color: var(--text); font-weight: 600; }
+  .how-step-desc .val { font-family: monospace; background: var(--bg3); border-radius: 3px; padding: 0 4px; font-size: 11px; color: var(--text); }
+  .how-result { margin-top: 10px; background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: var(--radius); padding: .65rem 1rem; display: flex; align-items: center; gap: 10px; }
+  .how-result .hr-label { font-size: 12px; color: var(--blue-text); flex: 1; }
+  .how-result .hr-val { font-size: 16px; font-weight: 700; color: var(--blue-text); }
+  .residual-row { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+  .residual-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .residual-ok { background: var(--success-text); }
+  .residual-warn { background: var(--warn); }
+  .residual-text { font-size: 11px; color: var(--text3); font-style: italic; }
+
+  .badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 4px; font-weight: 500; border: 1px solid; }
+  .badge-ok { background: var(--success-bg); color: var(--success-text); border-color: var(--success-border); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .badge-empty { background: var(--bg2); color: var(--text3); border-color: var(--border); }
+
+  .summary-link { cursor: pointer; color: var(--blue); text-decoration: underline; }
+  .summary-link:hover { color: var(--blue-text); }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- SETUP SCREEN -->
+<div class="screen active" id="screenSetup">
+  <div class="setup-wrap">
+    <div class="setup-card">
+      <h1>Land plot calculator</h1>
+      <p class="sub">Configure your session before entering measurements.</p>
+      <div class="field-group">
+        <label>Number of plots</label>
+        <input type="number" id="plotCountInput" min="1" max="99" placeholder="e.g. 8"
+          oninput="onCountInput(this)"
+          onkeydown="if(event.key==='Enter'&&!document.getElementById('startBtn').disabled)startCalc()">
+        <div class="field-hint">Enter a number between 1 and 99</div>
+      </div>
+      <div class="field-group">
+        <label>Unit of measurement</label>
+        <select id="unitSelect" onchange="document.getElementById('unitHint').textContent=this.value==='m'?'All side and diagonal inputs will be in metres.':'All side and diagonal inputs will be in feet.'">
+          <option value="m" selected>Metres (m)</option>
+          <option value="ft">Feet (ft)</option>
+        </select>
+        <div class="field-hint" id="unitHint">All side and diagonal inputs will be in metres.</div>
+      </div>
+      <div class="err-msg" id="countErr"></div>
+      <button class="btn-primary" id="startBtn" disabled onclick="startCalc()">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- CALC SCREEN -->
+<div class="screen" id="screenCalc">
+  <button class="back-btn" onclick="goBack()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Change settings
+  </button>
+  <div class="unit-info" id="unitInfo"></div>
+  <div class="tabs-row" id="plotTabs"></div>
+
+  <!-- Plot view -->
+  <div id="plotView">
+    <div class="card">
+      <div class="section-title" id="plotLabel">Plot 1 — Enter measurements</div>
+      <div class="input-grid">
+        <div class="field"><label>AB <span class="unit-badge" id="u1">m</span></label><input id="iAB" type="number" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>BC <span class="unit-badge" id="u2">m</span></label><input id="iBC" type="number" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>CD <span class="unit-badge" id="u3">m</span></label><input id="iCD" type="number" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>DA <span class="unit-badge" id="u4">m</span></label><input id="iDA" type="number" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>AC — diagonal <span class="unit-badge" id="u5">m</span></label><input id="iAC" type="number" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label>BD — diagonal <span class="unit-badge" id="u6">m</span></label><input id="iBD" type="number" step="0.01" placeholder="0.00"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-calc" onclick="calculate()">Calculate &amp; Plot</button>
+        <button class="btn-sec" onclick="clearPlot()">Clear</button>
+      </div>
+    </div>
+
+    <div id="outputArea" style="display:none">
+      <div id="geomAlerts"></div>
+      <div class="card">
+        <div class="section-title">Step 1 — Plotted quadrilateral</div>
+        <div class="svg-wrap"><svg id="plotSvg" width="100%" viewBox="0 0 620 340"></svg></div>
+        <div class="section-title" style="margin-top:.75rem">How the area was calculated</div>
+        <div class="how-steps" id="howSteps"></div>
+        <div class="residual-row" id="convNote2"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Step 2 — Given vs computed distances</div>
+        <div id="warnBox" style="display:none" class="alert-box alert-warn"></div>
+        <table>
+          <thead><tr><th>Side / Diagonal</th><th id="thGiven">Given (m)</th><th id="thComp">Computed (m)</th><th>Adjustment</th></tr></thead>
+          <tbody id="corrTable"></tbody>
+        </table>
+        <p class="info-note" id="adjNote"></p>
+      </div>
+      <div class="card">
+        <div class="section-title">Step 3 &amp; 4 — Area results</div>
+        <div class="results-grid">
+          <div class="metric"><div class="mlabel" id="lSqNative">Area (sq metres)</div><div class="mval" id="rSqNative">—</div></div>
+          <div class="metric"><div class="mlabel">Area (cents)</div><div class="mval" id="rCent">—</div></div>
+          <div class="metric"><div class="mlabel" id="lSqAlt">Area (sq feet)</div><div class="mval" id="rSqAlt">—</div></div>
+          <div class="metric"><div class="mlabel">Area (acres)</div><div class="mval" id="rAcre">—</div></div>
+        </div>
+        <p class="info-note" id="convNote">1 cent = 40.468 m² &nbsp;|&nbsp; 1 sq ft = 0.092903 m² &nbsp;|&nbsp; 1 acre = 100 cents</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary view -->
+  <div id="summaryView" style="display:none">
+    <div class="card">
+      <div class="section-title">All plots — summary</div>
+      <table id="summaryTable"></table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+const fields=['AB','BC','CD','DA','AC','BD'];
+let numPlots=0,current=0,store=[],selUnit='m',summaryMode=false;
+
+function onCountInput(el){
+  const v=parseInt(el.value),err=document.getElementById('countErr'),btn=document.getElementById('startBtn');
+  if(!el.value){err.textContent='';btn.disabled=true;return;}
+  if(isNaN(v)||v<1){err.textContent='Please enter at least 1 plot.';btn.disabled=true;return;}
+  if(v>99){err.textContent='Maximum 99 plots supported.';btn.disabled=true;return;}
+  err.textContent='';btn.disabled=false;numPlots=v;
+}
+
+function startCalc(){
+  const newCount=parseInt(document.getElementById('plotCountInput').value);
+  if(!newCount||newCount<1||newCount>99)return;
+  const hasData=store.some(s=>fields.some(f=>s[f]));
+  if(hasData&&newCount!==numPlots){
+    if(!confirm('Changing settings will clear all entered data. Continue?'))return;
+  }
+  selUnit=document.getElementById('unitSelect').value;
+  numPlots=newCount;
+  store=Array.from({length:numPlots},()=>({AB:'',BC:'',CD:'',DA:'',AC:'',BD:'',result:null}));
+  current=0;summaryMode=false;
+  applyUnitLabels();buildTabs();loadInputs();
+  document.getElementById('outputArea').style.display='none';
+  document.getElementById('plotView').style.display='block';
+  document.getElementById('summaryView').style.display='none';
+  document.getElementById('screenSetup').classList.remove('active');
+  document.getElementById('screenCalc').classList.add('active');
+  document.getElementById('plotLabel').textContent='Plot 1 — Enter measurements';
+}
+
+function applyUnitLabels(){
+  const u=selUnit;
+  for(let i=1;i<=6;i++)document.getElementById('u'+i).textContent=u;
+  document.getElementById('unitInfo').textContent='Unit: '+(u==='m'?'Metres (m)':'Feet (ft)')+' — all inputs are in '+(u==='m'?'metres':'feet')+'.';
+  document.getElementById('thGiven').textContent='Given ('+u+')';
+  document.getElementById('thComp').textContent='Computed ('+u+')';
+  if(u==='m'){
+    document.getElementById('lSqNative').textContent='Area (sq metres)';
+    document.getElementById('lSqAlt').textContent='Area (sq feet)';
+    document.getElementById('convNote').textContent='1 cent = 40.468 m²  |  1 sq ft = 0.092903 m²  |  1 acre = 100 cents';
+  } else {
+    document.getElementById('lSqNative').textContent='Area (sq feet)';
+    document.getElementById('lSqAlt').textContent='Area (sq metres)';
+    document.getElementById('convNote').textContent='1 cent = 435.6 sq ft  |  1 sq ft = 0.092903 m²  |  1 acre = 100 cents';
+  }
+}
+
+function goBack(){
+  saveCurrentInputs();
+  const hasData=store.some(s=>fields.some(f=>s[f]));
+  if(hasData){if(!confirm('Going back may clear data if you change plot count. Continue?'))return;}
+  document.getElementById('screenCalc').classList.remove('active');
+  document.getElementById('screenSetup').classList.add('active');
+}
+
+function buildTabs(){
+  const el=document.getElementById('plotTabs');el.innerHTML='';
+  for(let i=0;i<numPlots;i++){
+    const b=document.createElement('button');
+    b.className='tab'+(i===current&&!summaryMode?' active':'')+(store[i]&&store[i].result?' done':'');
+    b.textContent='Plot '+(i+1);
+    const idx=i;b.onclick=()=>switchPlot(idx);el.appendChild(b);
+  }
+  if(numPlots>1){
+    const sb=document.createElement('button');
+    sb.className='tab tab-summary'+(summaryMode?' active':'');
+    sb.textContent='Summary';
+    sb.onclick=showSummary;el.appendChild(sb);
+  }
+}
+
+function switchPlot(i){
+  saveCurrentInputs();current=i;summaryMode=false;loadInputs();buildTabs();
+  document.getElementById('plotView').style.display='block';
+  document.getElementById('summaryView').style.display='none';
+  document.getElementById('plotLabel').textContent='Plot '+(i+1)+(store[i]&&store[i].result?' — Results':' — Enter measurements');
+  if(store[current]&&store[current].result){renderFromStore();document.getElementById('outputArea').style.display='block';}
+  else document.getElementById('outputArea').style.display='none';
+}
+
+function showSummary(){
+  saveCurrentInputs();summaryMode=true;buildTabs();
+  document.getElementById('plotView').style.display='none';
+  document.getElementById('summaryView').style.display='block';
+  renderSummary();
+}
+
+function renderSummary(){
+  const isMetre=selUnit==='m';
+  const nL=isMetre?'Area (m²)':'Area (sq ft)',aL=isMetre?'Area (sq ft)':'Area (m²)';
+  let html=`<thead><tr><th>Plot</th><th>${nL}</th><th>Cents</th><th>${aL}</th><th>Acres</th><th>Status</th></tr></thead><tbody>`;
+  let tN=0,tC=0,tA=0,tAc=0,anyDone=false;
+  for(let i=0;i<numPlots;i++){
+    const s=store[i];
+    if(s&&s.result){
+      anyDone=true;
+      const a=s.result.area;
+      const cents=isMetre?a/40.468:a/435.6,alt=isMetre?a/0.092903:a*0.092903,acres=cents/100;
+      tN+=a;tC+=cents;tA+=alt;tAc+=acres;
+      const hw=s.result.maxDiff>0.05;
+      html+=`<tr><td><span class="summary-link" onclick="switchPlot(${i})">Plot ${i+1}</span></td>
+        <td>${a.toFixed(4)}</td><td>${cents.toFixed(4)}</td><td>${alt.toFixed(2)}</td><td>${acres.toFixed(6)}</td>
+        <td><span class="badge ${hw?'badge-warn':'badge-ok'}">${hw?'Review':'OK'}</span></td></tr>`;
+    } else {
+      html+=`<tr><td><span class="summary-link" onclick="switchPlot(${i})">Plot ${i+1}</span></td>
+        <td colspan="4" style="color:#9a9892;font-size:12px">Not yet calculated</td>
+        <td><span class="badge badge-empty">Pending</span></td></tr>`;
+    }
+  }
+  if(anyDone){
+    const cents=isMetre?tN/40.468:tN/435.6;
+    html+=`<tr class="total-row"><td>Total</td><td>${tN.toFixed(4)}</td><td>${tC.toFixed(4)}</td><td>${tA.toFixed(2)}</td><td>${tAc.toFixed(6)}</td><td></td></tr>`;
+  }
+  document.getElementById('summaryTable').innerHTML=html+'</tbody>';
+}
+
+function saveCurrentInputs(){if(!store[current])return;fields.forEach(f=>store[current][f]=document.getElementById('i'+f).value);}
+function loadInputs(){const s=store[current]||{};fields.forEach(f=>document.getElementById('i'+f).value=s[f]||'');}
+function clearPlot(){
+  fields.forEach(f=>document.getElementById('i'+f).value='');
+  if(store[current]){store[current].result=null;fields.forEach(f=>store[current][f]='');}
+  document.getElementById('outputArea').style.display='none';
+  document.getElementById('geomAlerts').innerHTML='';
+  document.getElementById('plotLabel').textContent='Plot '+(current+1)+' — Enter measurements';
+  buildTabs();
+}
+
+function dist(p,q){return Math.sqrt((p[0]-q[0])**2+(p[1]-q[1])**2);}
+function shoelace(pts){let s=0;for(let i=0;i<4;i++){const j=(i+1)%4;s+=pts[i][0]*pts[j][1]-pts[j][0]*pts[i][1];}return s/2;}
+
+function validateInputs(AB,BC,CD,DA,AC,BD){
+  const e=[];
+  if(AC>=AB+BC)e.push(`AC (${AC}) must be less than AB+BC (${(AB+BC).toFixed(3)}) — triangle inequality violated.`);
+  if(AC<=Math.abs(AB-BC))e.push(`AC (${AC}) must be greater than |AB−BC| (${Math.abs(AB-BC).toFixed(3)}) — triangle inequality violated.`);
+  if(BD>=DA+AB)e.push(`BD (${BD}) ≥ DA+AB (${(DA+AB).toFixed(3)}) — diagonal too long.`);
+  const CyS=AC**2-((AC**2-BC**2+AB**2)/(2*AB))**2;
+  if(CyS<0.0001)e.push('Measurements suggest A, B, C are nearly collinear (degenerate triangle). Check AC, AB, BC values.');
+  return e;
+}
+
+function fullLeastSquares(AB,BC,CD,DA,AC,BD){
+  const pairsArr=[[0,1,AB],[1,2,BC],[2,3,CD],[3,0,DA],[0,2,AC],[1,3,BD]];
+  const Bx=AB,Cx=(AC**2-BC**2+AB**2)/(2*AB);
+  const CyS=AC**2-Cx**2;if(CyS<0)return null;
+  const Cy=Math.sqrt(CyS);
+  function fitD(g){
+    let dx=g[0],dy=g[1];
+    for(let i=0;i<2000;i++){
+      const dA=dist([dx,dy],[0,0])||.001,dB=dist([dx,dy],[Bx,0])||.001,dC=dist([dx,dy],[Cx,Cy])||.001;
+      dx-=0.008*((dA-DA)*(dx/dA)+(dB-BD)*((dx-Bx)/dB)+(dC-CD)*((dx-Cx)/dC));
+      dy-=0.008*((dA-DA)*(dy/dA)+(dB-BD)*(dy/dB)+(dC-CD)*((dy-Cy)/dC));
+    }
+    return [dx,dy];
+  }
+  let best=null,bestE=1e9;
+  [[0,6],[0,-6],[4,4],[-4,4],[4,-4],[2,10],[-2,10],[8,2],[-8,2],[0,12]].forEach(g=>{
+    const dd=fitD(g);
+    const e=(dist(dd,[0,0])-DA)**2+(dist(dd,[Bx,0])-BD)**2+(dist(dd,[Cx,Cy])-CD)**2;
+    if(e<bestE){bestE=e;best=dd;}
+  });
+  let pts=[[0,0],[Bx,0],[Cx,Cy],best];
+  for(let iter=0;iter<8000;iter++){
+    const grad=[[0,0],[0,0],[0,0],[0,0]];
+    pairsArr.forEach(([i,j,t])=>{
+      const dx=pts[i][0]-pts[j][0],dy=pts[i][1]-pts[j][1];
+      const d=Math.sqrt(dx**2+dy**2)||.001,err=d-t;
+      grad[i][0]+=err*(dx/d);grad[i][1]+=err*(dy/d);
+      grad[j][0]-=err*(dx/d);grad[j][1]-=err*(dy/d);
+    });
+    for(let k=0;k<4;k++){pts[k][0]-=0.002*grad[k][0];pts[k][1]-=0.002*grad[k][1];}
+  }
+  const residual=pairsArr.reduce((s,[i,j,t])=>s+(dist(pts[i],pts[j])-t)**2,0);
+  return {A:pts[0],B:pts[1],C:pts[2],D:pts[3],residual};
+}
+
+function toSvg(raw,W,H,pad){
+  const p=[raw.A,raw.B,raw.C,raw.D];
+  const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+  const mnX=Math.min(...xs),mxX=Math.max(...xs),mnY=Math.min(...ys),mxY=Math.max(...ys);
+  const sc=Math.min((W-2*pad)/(mxX-mnX||1),(H-2*pad)/(mxY-mnY||1));
+  const ox=pad+(W-2*pad-(mxX-mnX)*sc)/2,oy=pad+(H-2*pad-(mxY-mnY)*sc)/2;
+  const c=q=>[(q[0]-mnX)*sc+ox,(mxY-q[1])*sc+oy];
+  return {A:c(raw.A),B:c(raw.B),C:c(raw.C),D:c(raw.D)};
+}
+
+function clamp(x,lo,hi){return Math.max(lo,Math.min(hi,x));}
+
+function renderSvg(sp,given){
+  const {A,B,C,D}=sp,u=selUnit,W=620,H=340;
+  const ps=[A,B,C,D].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const [gAB,gBC,gCD,gDA,gAC,gBD]=given;
+  let s='';
+  s+=`<polygon points="${ps}" fill="#dbeeff" fill-opacity="0.5" stroke="none"/>`;
+  s+=`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${C[0].toFixed(1)}" y2="${C[1].toFixed(1)}" stroke="#1D9E75" stroke-width="1.4" stroke-dasharray="7 4" opacity="0.85"/>`;
+  s+=`<line x1="${B[0].toFixed(1)}" y1="${B[1].toFixed(1)}" x2="${D[0].toFixed(1)}" y2="${D[1].toFixed(1)}" stroke="#BA7517" stroke-width="1.4" stroke-dasharray="7 4" opacity="0.85"/>`;
+  s+=`<polygon points="${ps}" fill="none" stroke="#185FA5" stroke-width="2.2"/>`;
+
+  [[A,B,gAB,'AB'],[B,C,gBC,'BC'],[C,D,gCD,'CD'],[D,A,gDA,'DA']].forEach(([p1,p2,g,n])=>{
+    const mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2;
+    const nx=-(p2[1]-p1[1]),ny=p2[0]-p1[0],nl=Math.sqrt(nx*nx+ny*ny)||1;
+    const lx=clamp(mx+nx/nl*22,8,W-8),ly=clamp(my+ny/nl*22,10,H-10);
+    const txt=n+'='+g.toFixed(2)+u,tw=txt.length*6.5+12;
+    s+=`<rect x="${(lx-tw/2).toFixed(1)}" y="${(ly-9).toFixed(1)}" width="${tw.toFixed(1)}" height="17" rx="3" fill="#185FA5" opacity="0.13"/>`;
+    s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="11" fill="#0c447c" font-family="Inter,sans-serif" font-weight="600">${txt}</text>`;
+  });
+
+  // AC label at 1/3 point, offset to LEFT of direction A→C
+  // BD label at 2/3 point, offset to RIGHT of direction B→D
+  // This guarantees they are spatially separated even when diagonals cross near center
+  const acDx=C[0]-A[0],acDy=C[1]-A[1],acL=Math.sqrt(acDx**2+acDy**2)||1;
+  const bdDx=D[0]-B[0],bdDy=D[1]-B[1],bdL=Math.sqrt(bdDx**2+bdDy**2)||1;
+  const ac1x=A[0]+acDx*0.33,ac1y=A[1]+acDy*0.33; // 1/3 along AC
+  const bd2x=B[0]+bdDx*0.66,bd2y=B[1]+bdDy*0.66; // 2/3 along BD
+  const acLx=clamp(ac1x+(-acDy/acL)*34,8,W-8),acLy=clamp(ac1y+(acDx/acL)*34,10,H-20);
+  const bdLx=clamp(bd2x+(bdDy/bdL)*34,8,W-8),bdLy=clamp(bd2y+(-bdDx/bdL)*34,10,H-20);
+  const acT='AC='+gAC.toFixed(2)+u,bdT='BD='+gBD.toFixed(2)+u;
+  const acTw=acT.length*6+12,bdTw=bdT.length*6+12;
+  s+=`<rect x="${(acLx-acTw/2).toFixed(1)}" y="${(acLy-8).toFixed(1)}" width="${acTw.toFixed(1)}" height="15" rx="3" fill="#0F6E56" opacity="0.15"/>`;
+  s+=`<text x="${acLx.toFixed(1)}" y="${acLy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#085041" font-family="Inter,sans-serif" font-weight="600">${acT}</text>`;
+  s+=`<rect x="${(bdLx-bdTw/2).toFixed(1)}" y="${(bdLy-8).toFixed(1)}" width="${bdTw.toFixed(1)}" height="15" rx="3" fill="#854F0B" opacity="0.15"/>`;
+  s+=`<text x="${bdLx.toFixed(1)}" y="${bdLy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#633806" font-family="Inter,sans-serif" font-weight="600">${bdT}</text>`;
+
+  const lx=16,ly=326;
+  s+=`<line x1="${lx}" y1="${ly}" x2="${lx+20}" y2="${ly}" stroke="#1D9E75" stroke-width="1.4" stroke-dasharray="7 4"/>`;
+  s+=`<text x="${lx+25}" y="${ly}" dominant-baseline="central" font-size="10" fill="#085041" font-family="Inter,sans-serif">AC diagonal</text>`;
+  s+=`<line x1="${lx+110}" y1="${ly}" x2="${lx+130}" y2="${ly}" stroke="#BA7517" stroke-width="1.4" stroke-dasharray="7 4"/>`;
+  s+=`<text x="${lx+135}" y="${ly}" dominant-baseline="central" font-size="10" fill="#633806" font-family="Inter,sans-serif">BD diagonal</text>`;
+
+  [['A',A,[-16,16]],['B',B,[14,16]],['C',C,[14,-12]],['D',D,[-16,-12]]].forEach(([lb,p,off])=>{
+    s+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="#185FA5" stroke="white" stroke-width="2"/>`;
+    s+=`<text x="${(p[0]+off[0]).toFixed(1)}" y="${(p[1]+off[1]).toFixed(1)}" font-size="13" font-weight="700" fill="#0c447c" font-family="Inter,sans-serif">${lb}</text>`;
+  });
+  document.getElementById('plotSvg').innerHTML=s;
+}
+
+function renderTable(raw,given){
+  const keys=[['A','B'],['B','C'],['C','D'],['D','A'],['A','C'],['B','D']];
+  const names=['AB','BC','CD','DA','AC (diag)','BD (diag)'];
+  const tbody=document.getElementById('corrTable');tbody.innerHTML='';
+  let maxD=0,totAdj=0;
+  keys.forEach(([k1,k2],i)=>{
+    const comp=dist(raw[k1],raw[k2]),gv=given[i],df=comp-gv,adf=Math.abs(df);
+    if(adf>maxD)maxD=adf;totAdj+=adf;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${names[i]}</td><td>${gv.toFixed(3)}</td><td>${comp.toFixed(3)}</td><td class="${adf<=0.05?'diff-ok':'diff-warn'}">${df>=0?'+':''}${df.toFixed(3)} ${selUnit}</td>`;
+    tbody.appendChild(tr);
+  });
+  const wb=document.getElementById('warnBox');
+  if(maxD>0.05){wb.style.display='block';wb.textContent='Max discrepancy: '+maxD.toFixed(3)+' '+selUnit+'. Computed best-fit values used for area.';}
+  else wb.style.display='none';
+  document.getElementById('adjNote').textContent='Total adjustment: '+totAdj.toFixed(3)+' '+selUnit+' across all 6 measurements. '+(maxD<=0.05?'All within ±0.05 '+selUnit+' tolerance.':'Values beyond ±0.05 '+selUnit+' suggest field measurement error.');
+  return maxD;
+}
+
+function renderAdj(raw,given,area,residual){
+  const [gAB,gBC,gCD,gDA,gAC,gBD]=given,u=selUnit;
+  const cAB=dist(raw.A,raw.B),cBC=dist(raw.B,raw.C),cCD=dist(raw.C,raw.D),cDA=dist(raw.D,raw.A);
+  const cAC=dist(raw.A,raw.C),cBD=dist(raw.B,raw.D);
+  function diffStr(computed,given){
+    const d=computed-given,ad=Math.abs(d);
+    const col=ad<=0.05?'#3b6d11':'#854f0b';
+    return `<span style="color:${col};font-weight:600">${d>=0?'+':''}${d.toFixed(3)} ${u}</span>`;
+  }
+  function stepHtml(num,title,desc){
+    return `<div class="how-step"><div class="how-step-num">${num}</div><div class="how-step-body"><div class="how-step-title">${title}</div><div class="how-step-desc">${desc}</div></div></div>`;
+  }
+  const isMetre=u==='m';
+  const cents=(isMetre?area/40.468:area/435.6).toFixed(4);
+  const maxD=Math.max(Math.abs(cAB-gAB),Math.abs(cBC-gBC),Math.abs(cCD-gCD),Math.abs(cDA-gDA),Math.abs(cAC-gAC),Math.abs(cBD-gBD));
+  const totalAdj=(Math.abs(cAB-gAB)+Math.abs(cBC-gBC)+Math.abs(cCD-gCD)+Math.abs(cDA-gDA)+Math.abs(cAC-gAC)+Math.abs(cBD-gBD)).toFixed(3);
+
+  let html='';
+  html+=stepHtml(1,'You provided 6 field measurements',
+    `Four sides — <strong>AB, BC, CD, DA</strong> — and two diagonal measurements — <strong>AC and BD</strong>. `+
+    `These extra diagonals are important: they help the calculator detect and correct small tape-measure errors that are normal in any field survey.`);
+
+  html+=stepHtml(2,'The calculator drew the best-fit shape',
+    `In real fieldwork, measurements always have tiny errors — tape sag, slight angle, human reading error. `+
+    `So your 6 numbers may not form a perfectly consistent shape. The calculator gently adjusts all four corners to best match all your measurements together — no single measurement is trusted more than any other.<br><br>`+
+    `<strong>What changed after adjustment:</strong><br>`+
+    `AB: <span class="val">${cAB.toFixed(3)} ${u}</span> &nbsp;(measured ${gAB.toFixed(3)}) &nbsp;→ ${diffStr(cAB,gAB)}<br>`+
+    `BC: <span class="val">${cBC.toFixed(3)} ${u}</span> &nbsp;(measured ${gBC.toFixed(3)}) &nbsp;→ ${diffStr(cBC,gBC)}<br>`+
+    `CD: <span class="val">${cCD.toFixed(3)} ${u}</span> &nbsp;(measured ${gCD.toFixed(3)}) &nbsp;→ ${diffStr(cCD,gCD)}<br>`+
+    `DA: <span class="val">${cDA.toFixed(3)} ${u}</span> &nbsp;(measured ${gDA.toFixed(3)}) &nbsp;→ ${diffStr(cDA,gDA)}<br>`+
+    `AC (diagonal): <span class="val">${cAC.toFixed(3)} ${u}</span> &nbsp;(measured ${gAC.toFixed(3)}) &nbsp;→ ${diffStr(cAC,gAC)}<br>`+
+    `BD (diagonal): <span class="val">${cBD.toFixed(3)} ${u}</span> &nbsp;(measured ${gBD.toFixed(3)}) &nbsp;→ ${diffStr(cBD,gBD)}<br><br>`+
+    `Total correction: <strong>${totalAdj} ${u}</strong> spread across all 6 measurements. `+
+    (maxD>0.05?`<span style="color:#854f0b">⚠ One or more sides differ by more than 5 cm — consider re-measuring those sides.</span>`:`<span style="color:#3b6d11">✓ All adjustments are within the normal 5 cm tolerance for field measurements.</span>`));
+
+  html+=stepHtml(3,'The area was calculated from the adjusted shape',
+    `The calculator uses the <strong>Shoelace formula</strong> — a standard method used by surveyors worldwide. `+
+    `It works by tracing around the four corners (A → B → C → D) and computing the area enclosed. `+
+    `It gives the same result as if you had carefully traced your plot on graph paper and counted the squares inside.`);
+
+  html+=stepHtml(4,'The area was converted to cents',
+    `1 cent = 40.468 m² — a traditional land measurement unit widely used in South India (Tamil Nadu, Kerala, Andhra Pradesh).<br>`+
+    `<strong>${area.toFixed(4)} ${u}²  ÷  40.468  =  ${cents} cents</strong>`);
+
+  html+=`<div class="how-result"><span class="hr-label">📐 Final area</span><span class="hr-val">${area.toFixed(4)} ${u}² &nbsp;=&nbsp; ${cents} cents</span></div>`;
+
+  document.getElementById('howSteps').innerHTML=html;
+  const ok=residual<0.01;
+  document.getElementById('convNote2').innerHTML=
+    `<div class="residual-dot ${ok?'residual-ok':'residual-warn'}"></div>`+
+    `<span class="residual-text">Calculation quality: ${ok?'Excellent — your measurements are consistent and the result is reliable.':'Approximate — the measurements have larger inconsistencies. The area is still a good estimate, but re-measuring the highlighted sides will improve accuracy.'}</span>`;
+}
+
+function setResults(area){
+  const isMetre=selUnit==='m';
+  if(isMetre){
+    document.getElementById('rSqNative').textContent=area.toFixed(4)+' m²';
+    document.getElementById('rSqAlt').textContent=(area/0.092903).toFixed(2)+' sq ft';
+    document.getElementById('rCent').textContent=(area/40.468).toFixed(4)+' cents';
+    document.getElementById('rAcre').textContent=((area/40.468)/100).toFixed(6)+' acres';
+  } else {
+    document.getElementById('rSqNative').textContent=area.toFixed(4)+' sq ft';
+    document.getElementById('rSqAlt').textContent=(area*0.092903).toFixed(4)+' m²';
+    document.getElementById('rCent').textContent=(area/435.6).toFixed(4)+' cents';
+    document.getElementById('rAcre').textContent=((area/435.6)/100).toFixed(6)+' acres';
+  }
+}
+
+function renderFromStore(){
+  const {raw,sp,given,area,residual}=store[current].result;
+  renderSvg(sp,given);renderTable(raw,given);renderAdj(raw,given,area,residual);setResults(area);
+  document.getElementById('geomAlerts').innerHTML='';
+}
+
+function showAlert(type,msg){
+  const el=document.getElementById('geomAlerts');
+  const d=document.createElement('div');
+  d.className='alert-box alert-'+type;d.textContent=msg;el.appendChild(d);
+}
+
+function calculate(){
+  saveCurrentInputs();
+  const v=fields.map(f=>parseFloat(document.getElementById('i'+f).value));
+  if(v.some(isNaN)||v.some(x=>x<=0)){showAlert('danger','Please enter all 6 positive values.');return;}
+  const [AB,BC,CD,DA,AC,BD]=v;
+  const valErrors=validateInputs(AB,BC,CD,DA,AC,BD);
+  document.getElementById('geomAlerts').innerHTML='';
+  if(valErrors.length){valErrors.forEach(m=>showAlert('danger',m));return;}
+  const raw=fullLeastSquares(AB,BC,CD,DA,AC,BD);
+  if(!raw){showAlert('danger','Could not compute valid geometry. The measurements are geometrically impossible — check that all triangle inequalities are satisfied.');return;}
+  const sp=toSvg(raw,620,340,55);
+  const signed=shoelace([raw.A,raw.B,raw.C,raw.D]);
+  if(Math.abs(signed)<0.01){
+    showAlert('danger','The computed shape is self-intersecting or degenerate. Area cannot be reliably calculated. This usually means AC and BD are swapped — try entering them in the opposite fields.');
+    return;
+  }
+  const area=Math.abs(signed);
+  if(area<0.01)showAlert('warn','Computed area is near zero. The shape may be degenerate — check that your measurements form a proper quadrilateral.');
+  const maxDiff=renderTable(raw,v);
+  renderSvg(sp,v);renderAdj(raw,v,area,raw.residual);setResults(area);
+  if(maxDiff>0.2)showAlert('warn','Large measurement inconsistency detected (max '+maxDiff.toFixed(3)+' '+selUnit+'). Results are best-fit estimates — consider re-measuring the affected sides.');
+  store[current].result={raw,sp,given:v,area,residual:raw.residual,maxDiff};
+  document.getElementById('outputArea').style.display='block';
+  document.getElementById('plotLabel').textContent='Plot '+(current+1)+' — Results';
+  buildTabs();
+}
+</script>
+</body>
+</html>
